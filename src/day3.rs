@@ -1,12 +1,13 @@
-use std::{collections::HashSet, iter::from_fn};
+use std::iter::from_fn;
 
-fn parse(input: &str) -> HashSet<(i32, i32)> {
-    let mut result = HashSet::new();
-    for (y, line) in input.lines().enumerate() {
-        for (x, c) in line.char_indices() {
-            if c == '#' {
-                result.insert((x as i32, y as i32));
-            }
+use itertools::Itertools;
+
+fn parse(input: &str) -> Vec<Vec<bool>> {
+    let mut result = Vec::new();
+    for line in input.lines() {
+        result.push(Vec::new());
+        for c in line.chars() {
+            result.last_mut().unwrap().push(c == '#');
         }
     }
     result
@@ -24,12 +25,23 @@ fn corners(
     .take(3)
 }
 
+fn contains(map: &[Vec<bool>], (x, y): (i32, i32)) -> bool {
+    if x < 0 || y < 0 || x as usize >= map[0].len() || y as usize >= map.len() {
+        return false;
+    }
+    map[y as usize][x as usize]
+}
+
 pub fn solve(input: &str) -> usize {
     let map = parse(input);
+    let (w, h) = (map[0].len() as i32, map.len() as i32);
     let mut squares = 0;
-    for &(x, y) in &map {
+    for (x, y) in (1..w).cartesian_product(1..h) {
+        if !contains(&map, (x, y)) {
+            continue;
+        }
         for s in 1..=i32::min(x, y) {
-            if corners((x, y), (-s, 0)).all(|p| map.contains(&p)) {
+            if corners((x, y), (-s, 0)).all(|p| contains(&map, p)) {
                 squares += 1;
             }
         }
@@ -39,11 +51,15 @@ pub fn solve(input: &str) -> usize {
 
 pub fn solve_2(input: &str) -> usize {
     let map = parse(input);
+    let (w, h) = (map[0].len() as i32, map.len() as i32);
     let mut squares = 0;
-    for &(x, y) in &map {
+    for (x, y) in (1..w).cartesian_product(1..h) {
+        if !contains(&map, (x, y)) {
+            continue;
+        }
         for dx in 1..=x {
-            for dy in 0..=y {
-                if corners((x, y), (-dx, -dy)).all(|p| map.contains(&p)) {
+            for dy in 0..=y - dx {
+                if corners((x, y), (-dx, -dy)).all(|p| contains(&map, p)) {
                     squares += 1;
                 }
             }
@@ -62,12 +78,12 @@ mod tests {
     fn test_sample() {
         assert_eq!(
             solve(
-                "
-                #####
-                #####
-                #####
-                #####
-                #####"
+                "\
+#####
+#####
+#####
+#####
+#####"
             ),
             30
         );
@@ -77,14 +93,14 @@ mod tests {
     fn test_sample_2() {
         assert_eq!(
             solve_2(
-                "
-                #######
-                #######
-                #######
-                #######
-                #######
-                #######
-                #######"
+                "\
+#######
+#######
+#######
+#######
+#######
+#######
+#######"
             ),
             196
         );
