@@ -1,5 +1,7 @@
 use std::panic;
 
+use itertools::Itertools;
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Color {
     Red,
@@ -8,28 +10,6 @@ enum Color {
     Green,
     Blue,
     Violet,
-}
-
-fn is_valid(barcode: &[Option<Color>], cost: usize) -> bool {
-    for i in 0..cost {
-        let mut known_colors = (i..barcode.len()).step_by(cost).flat_map(|j| barcode[j]);
-        let Some(first) = known_colors.next() else {
-            continue;
-        };
-        if known_colors.into_iter().any(|c| c != first) {
-            return false;
-        }
-    }
-    true
-}
-
-fn cost(barcode: &[Option<Color>]) -> usize {
-    for i in 1..barcode.len() {
-        if is_valid(barcode, i) {
-            return i;
-        }
-    }
-    barcode.len()
 }
 
 fn parse(input: &str) -> Vec<Vec<Option<Color>>> {
@@ -53,6 +33,20 @@ fn parse(input: &str) -> Vec<Vec<Option<Color>>> {
         result.push(entry);
     }
     result
+}
+
+fn cost(barcode: &[Option<Color>]) -> usize {
+    // Find first prefix length n that generates the whole length
+    (1..barcode.len())
+        .find(|&n| {
+            (0..n).all(|i| {
+                (i..barcode.len())
+                    .step_by(n)
+                    .flat_map(|j| barcode[j])
+                    .all_equal()
+            })
+        })
+        .unwrap_or(barcode.len())
 }
 
 pub fn solve(input: &str) -> usize {
