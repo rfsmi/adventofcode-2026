@@ -6,14 +6,14 @@ use nom::{
     combinator::{map_res, recognize},
     multi::many0,
     sequence::preceded,
-    IResult,
+    IResult, Parser,
 };
 
 fn parse(s: &str) -> IResult<&str, Vec<u64>> {
     fn int(s: &str) -> IResult<&str, u64> {
-        map_res(recognize(digit1), str::parse)(s)
+        map_res(recognize(digit1), str::parse).parse(s)
     }
-    many0(preceded(multispace0, int))(s)
+    many0(preceded(multispace0, int)).parse(s)
 }
 
 pub fn solve(s: &str) -> u64 {

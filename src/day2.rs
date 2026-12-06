@@ -3,7 +3,7 @@ use std::cmp::Reverse;
 use itertools::Itertools;
 use nom::{
     bytes::complete::take, character::complete::multispace0, combinator::map_opt, multi::many0,
-    sequence::preceded, IResult,
+    sequence::preceded, IResult, Parser,
 };
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -35,9 +35,10 @@ fn parse(s: &str) -> IResult<&str, Vec<Waypoint>> {
             "b" => Some(Waypoint::Blue),
             "v" => Some(Waypoint::Violet),
             _ => None,
-        })(s)
+        })
+        .parse(s)
     }
-    many0(preceded(multispace0, waypoint))(s)
+    many0(preceded(multispace0, waypoint)).parse(s)
 }
 
 fn do_solve(waypoints: impl IntoIterator<Item = Waypoint>) -> usize {
